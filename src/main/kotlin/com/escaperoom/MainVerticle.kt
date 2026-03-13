@@ -20,6 +20,9 @@ class MainVerticle : CoroutineVerticle() {
         }
     }
 
+    /**
+     * Start the server
+     */
     override suspend fun start() {
         val dbConfig = JsonObject()
             .put("url", "jdbc:sqlite:/data/escaperoom.db")
@@ -33,6 +36,9 @@ class MainVerticle : CoroutineVerticle() {
         startHttpServer(repository)
     }
 
+    /**
+     * Set up the server with routes that process using the repository
+     */
     private suspend fun startHttpServer(repository: RoomRepository) {
         val router = Router.router(vertx)
         router.route().handler(BodyHandler.create())
@@ -83,6 +89,32 @@ class MainVerticle : CoroutineVerticle() {
                 .setStatusCode(200)
                 .putHeader("Content-Type", "application/json")
                 .end(JsonObject().put("status", "ok").encode())
+        }
+
+        router.post("/api/slots/:slot_id/book").handler { ctx ->
+            val userId: Int = Integer.parseInt(ctx.queryParam("user_id")[0])
+            val slotId: Int = Integer.parseInt(ctx.pathParam("slot_id"))
+            launch {
+                try {
+                    val reserved: Boolean = repository.attemptToReserveSlot(slotId = slotId, userId = userId)
+                    if(reserved) {
+                        ctx.response()
+                            .setStatusCode(200)
+                            .putHeader("Content-Type", "application/json")
+                            .end(JsonObject().put("info", "Room slot reserved").encode())
+                    } else {
+                        ctx.response()
+                            .setStatusCode(200)
+                            .putHeader("Content-Type", "application/json")
+                            .end(JsonObject().put("error", "Room slot not available").encode())
+                    }
+                } catch (e: Exception) {
+                    ctx.response()
+                        .setStatusCode(500)
+                        .putHeader("Content-Type", "application/json")
+                        .end(JsonObject().put("error", e.message).encode())
+                }
+            }
         }
 
         val port = System.getenv("PORT")?.toInt() ?: 8080

@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    volumes:
+      - escape-room-data:/data
+    environment:
+      - PORT=8080
+    develop:
+      watch:
+        - action: rebuild
+          path: /src
+        - action: rebuild
+          path: build.gradle.tsk
+
+volumes:
+  escape-room-data:

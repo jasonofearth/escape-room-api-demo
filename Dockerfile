@@ -1,10 +1,10 @@
 # ---- Build Stage ----
-FROM gradle:8.7-jdk17 AS builder
+FROM gradle:jdk19 AS builder
 
 WORKDIR /app
 
 # Copy gradle files first for layer caching
-COPY settings.gradle build.gradle ./
+COPY settings.gradle build.gradle.kts ./
 RUN gradle dependencies --no-daemon || true
 
 # Copy source and build the fat JAR
@@ -13,7 +13,7 @@ RUN gradle shadowJar --no-daemon
 
 
 # ---- Runtime Stage ----
-FROM eclipse-temurin:17-jre-alpine
+FROM eclipse-temurin:19-jre-alpine
 
 WORKDIR /app
 

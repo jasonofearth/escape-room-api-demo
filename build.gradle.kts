@@ -30,7 +30,7 @@ application {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(19)
 }
 
 tasks.shadowJar {
@@ -44,3 +44,4 @@ tasks.shadowJar {
 tasks.named("build") {
     dependsOn(tasks.shadowJar)
 }
+
