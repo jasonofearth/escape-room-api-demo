@@ -25,7 +25,7 @@ class MainVerticle : CoroutineVerticle() {
      */
     override suspend fun start() {
         val dbConfig = JsonObject()
-            .put("url", "jdbc:sqlite:/data/escaperoom.db")
+            .put("url", config.getString("db_url", "jdbc:sqlite:/data/escaperoom.db"))
             .put("driver_class", "org.sqlite.JDBC")
             .put("max_pool_size", 5)
 
@@ -117,7 +117,59 @@ class MainVerticle : CoroutineVerticle() {
             }
         }
 
-        val port = System.getenv("PORT")?.toInt() ?: 8080
+        router.post("/api/slots/:slot_id/unbook").handler { ctx ->
+            val userId: Int = Integer.parseInt(ctx.queryParam("user_id")[0])
+            val slotId: Int = Integer.parseInt(ctx.pathParam("slot_id"))
+            launch {
+                try {
+                    val reserved: Boolean = repository.cancelPendingReservation(slotId = slotId, userId = userId)
+                    if(reserved) {
+                        ctx.response()
+                            .setStatusCode(200)
+                            .putHeader("Content-Type", "application/json")
+                            .end(JsonObject().put("info", "Room slot released").encode())
+                    } else {
+                        ctx.response()
+                            .setStatusCode(200)
+                            .putHeader("Content-Type", "application/json")
+                            .end(JsonObject().put("error", "No room slot found").encode())
+                    }
+                } catch (e: Exception) {
+                    ctx.response()
+                        .setStatusCode(500)
+                        .putHeader("Content-Type", "application/json")
+                        .end(JsonObject().put("error", e.message).encode())
+                }
+            }
+        }
+
+        router.post("/api/slots/:slot_id/confirm").handler { ctx ->
+            val userId: Int = Integer.parseInt(ctx.queryParam("user_id")[0])
+            val slotId: Int = Integer.parseInt(ctx.pathParam("slot_id"))
+            launch {
+                try {
+                    val reserved: Boolean = repository.confirmReservation(slotId = slotId, userId = userId)
+                    if(reserved) {
+                        ctx.response()
+                            .setStatusCode(200)
+                            .putHeader("Content-Type", "application/json")
+                            .end(JsonObject().put("info", "Room slot confirmed").encode())
+                    } else {
+                        ctx.response()
+                            .setStatusCode(200)
+                            .putHeader("Content-Type", "application/json")
+                            .end(JsonObject().put("error", "No pending reservation found").encode())
+                    }
+                } catch (e: Exception) {
+                    ctx.response()
+                        .setStatusCode(500)
+                        .putHeader("Content-Type", "application/json")
+                        .end(JsonObject().put("error", e.message).encode())
+                }
+            }
+        }
+
+        val port = config.getInteger("port", System.getenv("PORT")?.toInt() ?: 8080)
 
         awaitResult<HttpServer> {
             vertx.createHttpServer()

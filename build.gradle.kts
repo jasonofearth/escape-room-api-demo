@@ -23,6 +23,14 @@ dependencies {
     implementation("io.vertx:vertx-lang-kotlin-coroutines")
     implementation("org.xerial:sqlite-jdbc:3.45.3.0")
     implementation("com.fasterxml.jackson.core:jackson-databind:2.17.1")
+
+    testImplementation("io.vertx:vertx-junit5")
+    testImplementation("io.vertx:vertx-web-client")
+    testImplementation("org.junit.jupiter:junit-jupiter:5.10.2")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 application {
