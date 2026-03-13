@@ -125,13 +125,13 @@ class RoomRepository(private val jdbcClient: JDBCClient) {
     }
 
     suspend fun confirmReservation(slotId: Int, userId: Int):Boolean {
-        val result = awaitResult<io.vertx.ext.sql.ResultSet> {
-            jdbcClient.queryWithParams("UPDATE reservation_slots " +
+        val result = awaitResult<io.vertx.ext.sql.UpdateResult> {
+            jdbcClient.updateWithParams("UPDATE reservation_slots " +
                     "SET reservation_status = 'RESERVED'" +
                     "WHERE id = ? AND reservation_status IN ('PENDING') AND " +
                     "reserved_by = ?",
                 JsonArray().add(slotId).add(userId),it)
-        }.results[0].getInteger(0)
+        }.updated
         if(result > 1) {
             // If this happens something went wrong with JDBC auto increment or someone added reservation slots
             // and set the ids that overlapped. This should never ever happen.
@@ -141,13 +141,13 @@ class RoomRepository(private val jdbcClient: JDBCClient) {
     }
 
     suspend fun cancelPendingReservation(slotId: Int, userId: Int):Boolean {
-        val result = awaitResult<io.vertx.ext.sql.ResultSet> {
-            jdbcClient.queryWithParams("UPDATE reservation_slots " +
+        val result = awaitResult<io.vertx.ext.sql.UpdateResult> {
+            jdbcClient.updateWithParams("UPDATE reservation_slots " +
                     "SET reservation_status = 'NOT_RESERVED'" +
                     "WHERE id = ? AND reservation_status IN ('PENDING') AND " +
                     "reserved_by = ?",
                 JsonArray().add(slotId).add(userId),it)
-        }.results[0].getInteger(0)
+        }.updated
         if(result > 1) {
             // If this happens something went wrong with JDBC auto increment or someone added reservation slots
             // and set the ids that overlapped. This should never ever happen.
