@@ -1,0 +1,47 @@
+plugins {
+    id 'java'
+    id 'application'
+    id 'com.github.johnrengelman.shadow' version '8.1.1'
+}
+
+group = 'com.escaperoom'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+repositories {
+    mavenCentral()
+}
+
+ext {
+    vertxVersion = '4.5.7'
+}
+
+dependencies {
+    implementation platform("io.vertx:vertx-stack-depchain:${vertxVersion}")
+    implementation 'io.vertx:vertx-core'
+    implementation 'io.vertx:vertx-web'
+    implementation 'io.vertx:vertx-jdbc-client'
+    implementation 'io.vertx:vertx-sql-client'
+    implementation 'org.xerial:sqlite-jdbc:3.45.3.0'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.17.1'
+}
+
+application {
+    mainClass = 'com.escaperoom.MainVerticle'
+}
+
+shadowJar {
+    archiveClassifier.set('fat')
+    manifest {
+        attributes 'Main-Class': 'com.escaperoom.MainVerticle'
+    }
+    mergeServiceFiles()
+}
+
+tasks.named('build') {
+    dependsOn shadowJar
+}
